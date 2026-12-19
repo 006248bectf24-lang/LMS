@@ -4,7 +4,10 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"
   },
-  "typescript.tsdk": "client/node_modules/typescript/lib",
+  "css.lint.unknownAtRules": "ignore",
+  "scss.lint.unknownAtRules": "ignore",
+  "less.lint.unknownAtRules": "ignore",
+  "js/ts.tsdk.path": "client/node_modules/typescript/lib",
   "files.exclude": {
     "**/node_modules": true,
     "**/dist": true

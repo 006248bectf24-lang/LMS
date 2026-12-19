@@ -50,6 +50,10 @@ export function createApp() {
     legacyHeaders: false,
   });
 
+  app.get('/', (_req, res) => {
+    res.redirect(302, '/api/docs/');
+  });
+
   // Publicly accessible images (course thumbnails & user avatars only; submissions stay private)
   app.use('/api/uploads/public', express.static(path.join(env.uploadDir, 'public')));
 

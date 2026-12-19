@@ -3,7 +3,7 @@
 ## Automated Test Suite (`Vitest` + `Supertest` + MongoDB Atlas)
 
 - **Command**: `npx vitest run` (with `TEST_MONGODB_URI` configured)
-- **Result**: **2 test files passed, 9/9 tests passed**
+- **Result**: **2 test files passed, 10/10 tests passed**
 
 ### Unit Tests (`server/tests/unit/lmsCore.test.ts`) — 6/6 Passed
 1. Quiz grading awards 100% and passes when all single-choice, multiple-choice, and true/false answers match.

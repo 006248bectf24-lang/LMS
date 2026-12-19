@@ -40,15 +40,25 @@ export const VerifyCertificatePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-14 space-y-8">
-      <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto">
-          <Award className="w-6 h-6" />
+    <div className="max-w-3xl mx-auto px-4 py-12 space-y-7">
+      <div className="relative overflow-hidden rounded-3xl bg-slate-950 px-6 sm:px-10 py-10 text-center text-white">
+        <div
+          className="absolute inset-0 opacity-15 bg-cover bg-center"
+          style={{
+            backgroundImage:
+              "url('https://images.unsplash.com/photo-1456324504439-367cee3b3c32?auto=format&fit=crop&w=1200&q=80')",
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-blue-950/30 to-slate-950" />
+        <div className="relative space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-300/30 text-amber-300 flex items-center justify-center mx-auto">
+            <Award className="w-6 h-6" />
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold">Verify a Certificate</h1>
+          <p className="text-sm text-blue-100/85 max-w-xl mx-auto">
+            Enter a certificate ID or open a QR verification link to check authenticity in real time.
+          </p>
         </div>
-        <h1 className="text-3xl font-extrabold text-slate-900">Public Certificate Verification</h1>
-        <p className="text-sm text-slate-600">
-          Enter a certificate ID or scan a QR code to verify authenticity in real time.
-        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="flex gap-2">

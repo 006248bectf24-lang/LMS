@@ -110,28 +110,52 @@ describe('Unit Tests: Quiz Grading, Progress Calculation & Certificate Eligibili
   });
 
   describe('Certificate Eligibility & Unguessable IDs', () => {
-    it('requires all lessons, passed quizzes, and graded assignments above passing mark', () => {
+    it('requires all lessons, passed quizzes, and assignments graded at or above their passing mark', () => {
       const ok = evaluateCertificateEligibility({
         totalLessons: 4,
         completedLessonsCount: 4,
         quizIds: ['q1', 'q2'],
         passedQuizIds: ['q1', 'q2'],
         assignments: [{ id: 'a1', passingMark: 60 }],
-        gradedSubmissions: [{ assignmentId: 'a1', grade: 75 }],
+        gradedAssignmentResults: [{ assignmentId: 'a1', grade: 60 }],
       });
       expect(ok.eligible).toBe(true);
       expect(ok.reasons).toHaveLength(0);
 
-      const failAssignment = evaluateCertificateEligibility({
+      const ungradedAssignment = evaluateCertificateEligibility({
         totalLessons: 4,
         completedLessonsCount: 4,
         quizIds: ['q1'],
         passedQuizIds: ['q1'],
         assignments: [{ id: 'a1', passingMark: 60 }],
-        gradedSubmissions: [{ assignmentId: 'a1', grade: 55 }],
+        gradedAssignmentResults: [],
       });
-      expect(failAssignment.eligible).toBe(false);
-      expect(failAssignment.assignmentsPassed).toBe(false);
+      expect(ungradedAssignment.eligible).toBe(false);
+      expect(ungradedAssignment.assignmentsPassed).toBe(false);
+
+      const failingAssignment = evaluateCertificateEligibility({
+        totalLessons: 4,
+        completedLessonsCount: 4,
+        quizIds: ['q1'],
+        passedQuizIds: ['q1'],
+        assignments: [{ id: 'a1', passingMark: 60 }],
+        gradedAssignmentResults: [{ assignmentId: 'a1', grade: 59 }],
+      });
+      expect(failingAssignment.eligible).toBe(false);
+      expect(failingAssignment.reasons).toContain(
+        '1 assignment(s) still need a passing grade.'
+      );
+
+      const unpassedQuiz = evaluateCertificateEligibility({
+        totalLessons: 4,
+        completedLessonsCount: 4,
+        quizIds: ['q1'],
+        passedQuizIds: [],
+        assignments: [{ id: 'a1', passingMark: 60 }],
+        gradedAssignmentResults: [{ assignmentId: 'a1', grade: 60 }],
+      });
+      expect(unpassedQuiz.eligible).toBe(false);
+      expect(unpassedQuiz.quizzesPassed).toBe(false);
     });
 
     it('generates random, non-sequential certificate IDs', () => {

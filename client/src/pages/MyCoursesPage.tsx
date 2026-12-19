@@ -49,16 +49,24 @@ export const MyCoursesPage: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">My Learning Dashboard</h1>
-          <p className="text-sm text-slate-600 mt-1">
+      <div className="relative overflow-hidden rounded-3xl bg-slate-950 text-white px-7 sm:px-9 py-8 flex flex-wrap items-end justify-between gap-5">
+        <div
+          className="absolute inset-0 opacity-20 bg-cover bg-center"
+          style={{
+            backgroundImage:
+              "url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1400&q=80')",
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-blue-950/20" />
+        <div className="relative">
+          <h1 className="text-3xl font-extrabold text-white">My Learning Dashboard</h1>
+          <p className="text-sm text-blue-100/80 mt-2 max-w-xl">
             Resume your enrolled courses, track completion, and download verified certificates.
           </p>
         </div>
         <Link
           to="/"
-          className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700"
+          className="relative inline-flex px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-sm font-bold hover:bg-amber-300"
         >
           Browse Catalog
         </Link>

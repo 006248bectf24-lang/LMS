@@ -8,7 +8,7 @@ import { safeUnlink, verifyFileMagicBytes } from '../middleware/upload';
 import { Assignment } from '../models/Assignment';
 import { Course } from '../models/Course';
 import { Enrollment } from '../models/Enrollment';
-import { Submission } from '../models/Submission';
+import { ISubmission, Submission } from '../models/Submission';
 import { User } from '../models/User';
 import { checkAndIssueCertificate } from '../services/certificateService';
 import { enqueueEmail } from '../services/emailService';
@@ -141,6 +141,8 @@ export const submitAssignment = asyncHandler(async (req: AuthRequest, res: Respo
     student: req.user._id,
   });
 
+  let submission: ISubmission;
+  let statusCode = 201;
   if (existing) {
     safeUnlink(path.join(env.uploadDir, 'assignments', existing.storedFileName));
     existing.storedFileName = req.file.filename;
@@ -153,25 +155,31 @@ export const submitAssignment = asyncHandler(async (req: AuthRequest, res: Respo
     existing.feedback = '';
     existing.gradedAt = undefined;
     existing.gradedBy = undefined;
-    await existing.save();
-
-    res.json({ success: true, submission: existing });
-    return;
+    submission = await existing.save();
+    statusCode = 200;
+  } else {
+    submission = await Submission.create({
+      assignment: assignment._id,
+      course: assignment.course,
+      student: req.user._id,
+      storedFileName: req.file.filename,
+      originalFileName: req.file.originalname,
+      mimeType: req.file.mimetype,
+      fileSize: req.file.size,
+      notes: String(req.body.notes || ''),
+      status: 'submitted',
+    });
   }
 
-  const submission = await Submission.create({
-    assignment: assignment._id,
-    course: assignment.course,
-    student: req.user._id,
-    storedFileName: req.file.filename,
-    originalFileName: req.file.originalname,
-    mimeType: req.file.mimetype,
-    fileSize: req.file.size,
-    notes: String(req.body.notes || ''),
-    status: 'submitted',
-  });
+  const certOutcome = await checkAndIssueCertificate(req.user._id, assignment.course);
 
-  res.status(201).json({ success: true, submission });
+  res.status(statusCode).json({
+    success: true,
+    submission,
+    certificateIssued: certOutcome.issued,
+    certificate: certOutcome.certificate,
+    eligibility: certOutcome.eligibility,
+  });
 });
 
 export const listAssignmentSubmissions = asyncHandler(async (req: AuthRequest, res: Response) => {

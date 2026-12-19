@@ -21,7 +21,7 @@ export interface EligibilityInput {
   quizIds: string[];
   passedQuizIds: string[];
   assignments: { id: string; passingMark: number }[];
-  gradedSubmissions: { assignmentId: string; grade: number }[];
+  gradedAssignmentResults: { assignmentId: string; grade: number }[];
 }
 
 export interface EligibilityResult {
@@ -29,6 +29,7 @@ export interface EligibilityResult {
   reasons: string[];
   lessonsCompleted: boolean;
   quizzesPassed: boolean;
+  assignmentsSubmitted: boolean;
   assignmentsPassed: boolean;
 }
 
@@ -36,7 +37,7 @@ export interface EligibilityResult {
  * Pure certificate eligibility evaluator:
  * 1. All course lessons completed (at least 1 lesson must exist).
  * 2. All course quizzes have at least one passing attempt.
- * 3. All course assignments are graded with grade >= passingMark.
+ * 3. All course assignments have been graded at or above their passing mark.
  */
 export function evaluateCertificateEligibility(input: EligibilityInput): EligibilityResult {
   const reasons: string[] = [];
@@ -58,15 +59,20 @@ export function evaluateCertificateEligibility(input: EligibilityInput): Eligibi
     reasons.push(`${missingQuizzes.length} quiz(zes) still need a passing score.`);
   }
 
-  const gradeMap = new Map(input.gradedSubmissions.map((s) => [s.assignmentId, s.grade]));
-  const failedOrMissingAssignments = input.assignments.filter((a) => {
-    const grade = gradeMap.get(a.id);
-    return grade === undefined || grade < a.passingMark;
+  const gradeByAssignment = new Map(
+    input.gradedAssignmentResults.map((result) => [
+      result.assignmentId,
+      result.grade,
+    ])
+  );
+  const unmetAssignments = input.assignments.filter((assignment) => {
+    const grade = gradeByAssignment.get(assignment.id);
+    return grade === undefined || grade < assignment.passingMark;
   });
-  const assignmentsPassed = failedOrMissingAssignments.length === 0;
+  const assignmentsPassed = unmetAssignments.length === 0;
   if (!assignmentsPassed) {
     reasons.push(
-      `${failedOrMissingAssignments.length} assignment(s) must be graded at or above the passing mark.`
+      `${unmetAssignments.length} assignment(s) still need a passing grade.`
     );
   }
 
@@ -75,6 +81,7 @@ export function evaluateCertificateEligibility(input: EligibilityInput): Eligibi
     reasons,
     lessonsCompleted,
     quizzesPassed,
+    assignmentsSubmitted: assignmentsPassed,
     assignmentsPassed,
   };
 }
@@ -90,9 +97,11 @@ export async function getStudentCourseEligibility(
       Quiz.find({ course: courseId }).select('_id'),
       QuizAttempt.find({ student: studentId, course: courseId, passed: true }).select('quiz'),
       Assignment.find({ course: courseId }).select('_id passingMark'),
-      Submission.find({ student: studentId, course: courseId, status: 'graded' }).select(
-        'assignment grade'
-      ),
+      Submission.find({
+        student: studentId,
+        course: courseId,
+        status: 'graded',
+      }).select('assignment grade'),
     ]);
 
   return evaluateCertificateEligibility({
@@ -100,10 +109,16 @@ export async function getStudentCourseEligibility(
     completedLessonsCount: enrollment ? enrollment.completedLessons.length : 0,
     quizIds: quizzes.map((q) => q._id.toString()),
     passedQuizIds: passedAttempts.map((a) => a.quiz.toString()),
-    assignments: assignments.map((a) => ({ id: a._id.toString(), passingMark: a.passingMark })),
-    gradedSubmissions: submissions
-      .filter((s) => typeof s.grade === 'number')
-      .map((s) => ({ assignmentId: s.assignment.toString(), grade: s.grade as number })),
+    assignments: assignments.map((a) => ({
+      id: a._id.toString(),
+      passingMark: a.passingMark,
+    })),
+    gradedAssignmentResults: submissions
+      .filter((submission) => submission.grade !== undefined)
+      .map((submission) => ({
+        assignmentId: submission.assignment.toString(),
+        grade: submission.grade as number,
+      })),
   });
 }
 

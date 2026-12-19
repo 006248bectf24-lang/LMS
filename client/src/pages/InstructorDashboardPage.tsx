@@ -28,6 +28,8 @@ export const InstructorDashboardPage: React.FC = () => {
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('Web Development');
   const [level, setLevel] = useState<'Beginner' | 'Intermediate' | 'Advanced'>('Beginner');
+  const [thumbnailUrl, setThumbnailUrl] = useState('');
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [sequentialUnlock, setSequentialUnlock] = useState(false);
 
   // Grading inline state
@@ -48,13 +50,19 @@ export const InstructorDashboardPage: React.FC = () => {
 
   const handleCreateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await api.post('/courses', {
-      title,
-      description,
-      category,
-      level,
-      sequentialUnlock,
-    });
+    const formData = new FormData();
+    formData.append('title', title);
+    formData.append('description', description);
+    formData.append('category', category);
+    formData.append('level', level);
+    formData.append('sequentialUnlock', String(sequentialUnlock));
+    if (thumbnailFile) {
+      formData.append('thumbnail', thumbnailFile);
+    } else if (thumbnailUrl.trim()) {
+      formData.append('thumbnail', thumbnailUrl.trim());
+    }
+
+    const res = await api.post('/courses', formData);
     setShowCreate(false);
     navigate(`/instructor/courses/${res.data.course._id}`);
   };
@@ -89,16 +97,24 @@ export const InstructorDashboardPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Instructor Studio</h1>
-          <p className="text-sm text-slate-600 mt-1">
+      <div className="relative overflow-hidden flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-slate-950 px-7 py-7 text-white">
+        <div
+          className="absolute inset-0 opacity-20 bg-cover bg-center"
+          style={{
+            backgroundImage:
+              "url('https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1400&q=80')",
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/85 to-blue-950/35" />
+        <div className="relative">
+          <h1 className="text-3xl font-extrabold">Instructor Studio</h1>
+          <p className="text-sm text-blue-100/80 mt-2">
             Create courses, author modules & quizzes, and grade student assignments.
           </p>
         </div>
         <button
           onClick={() => setShowCreate((s) => !s)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm"
+          className="relative inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-bold shadow-lg"
         >
           <Plus className="w-4 h-4" /> New Course
         </button>
@@ -112,7 +128,7 @@ export const InstructorDashboardPage: React.FC = () => {
       )}
 
       {message && (
-        <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-sm">
+        <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-sm">
           {message}
         </div>
       )}
@@ -156,6 +172,31 @@ export const InstructorDashboardPage: React.FC = () => {
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
             />
           </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Thumbnail URL (optional)
+              </label>
+              <input
+                type="url"
+                value={thumbnailUrl}
+                onChange={(e) => setThumbnailUrl(e.target.value)}
+                placeholder="https://..."
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Or Upload Thumbnail Image
+              </label>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => setThumbnailFile(e.target.files?.[0] || null)}
+                className="text-xs text-slate-600 mt-1"
+              />
+            </div>
+          </div>
           <div className="flex flex-wrap items-center gap-6">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Level</label>
@@ -181,7 +222,7 @@ export const InstructorDashboardPage: React.FC = () => {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold"
+              className="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold"
             >
               Create & Open Editor
             </button>
@@ -199,19 +240,19 @@ export const InstructorDashboardPage: React.FC = () => {
       {/* KPIs */}
       {stats && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <span className="text-xs font-semibold text-slate-500">Enrolled Students</span>
             <p className="text-2xl font-extrabold text-slate-900 mt-1">{stats.enrolledStudents}</p>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <span className="text-xs font-semibold text-slate-500">Completion Rate</span>
             <p className="text-2xl font-extrabold text-emerald-600 mt-1">{stats.completionRate}%</p>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <span className="text-xs font-semibold text-slate-500">Average Quiz Score</span>
-            <p className="text-2xl font-extrabold text-indigo-600 mt-1">{stats.averageQuizScore}%</p>
+            <p className="text-2xl font-extrabold text-blue-600 mt-1">{stats.averageQuizScore}%</p>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <span className="text-xs font-semibold text-slate-500">Pending Submissions</span>
             <p className="text-2xl font-extrabold text-amber-600 mt-1">
               {stats.pendingSubmissionsCount}
@@ -221,7 +262,7 @@ export const InstructorDashboardPage: React.FC = () => {
       )}
 
       {/* Pending Submissions Queue */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 shadow-sm">
         <h2 className="text-lg font-bold text-slate-900">Pending Assignment Submissions</h2>
         {pending.length === 0 ? (
           <p className="text-sm text-slate-500">All student submissions have been graded.</p>
@@ -238,7 +279,7 @@ export const InstructorDashboardPage: React.FC = () => {
                 >
                   <div className="space-y-1 text-sm">
                     <p className="font-bold text-slate-900">
-                      {assignObj?.title} — <span className="text-indigo-600">{courseObj?.title}</span>
+                      {assignObj?.title} — <span className="text-blue-600">{courseObj?.title}</span>
                     </p>
                     <p className="text-xs text-slate-600">
                       Student: {studentObj?.name} ({studentObj?.email}) · File: {sub.originalFileName}
@@ -250,7 +291,7 @@ export const InstructorDashboardPage: React.FC = () => {
                           sub.originalFileName
                         )
                       }
-                      className="text-xs font-semibold text-indigo-600 hover:underline"
+                      className="text-xs font-semibold text-blue-600 hover:underline"
                     >
                       Download Submitted File
                     </button>
@@ -291,7 +332,7 @@ export const InstructorDashboardPage: React.FC = () => {
       </div>
 
       {/* Instructor Courses */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 shadow-sm">
         <h2 className="text-lg font-bold text-slate-900">My Courses</h2>
         {courses.length === 0 ? (
           <p className="text-sm text-slate-500">You have not created any courses yet.</p>
@@ -304,7 +345,7 @@ export const InstructorDashboardPage: React.FC = () => {
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-indigo-600" />
+                    <BookOpen className="w-4 h-4 text-blue-600" />
                     <span className="font-bold text-slate-900">{c.title}</span>
                     <StatusBadge status={c.status} />
                   </div>
@@ -331,7 +372,7 @@ export const InstructorDashboardPage: React.FC = () => {
                   </select>
                   <Link
                     to={`/instructor/courses/${c._id}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"
                   >
                     <Edit className="w-3.5 h-3.5" /> Edit Curriculum
                   </Link>

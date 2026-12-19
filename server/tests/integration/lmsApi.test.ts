@@ -39,6 +39,12 @@ describe('Integration Tests: Enrollment, Quiz Timer, Protected Files & Certifica
   let assignmentId = '';
   let certificateId = '';
 
+  it('redirects the API root to the interactive documentation', async () => {
+    const response = await request(app).get('/');
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe('/api/docs/');
+  });
+
   it('registers users, enforces instructor approval, and publishes a course', async () => {
     // Seed an admin user directly for approval/revocation testing
     const bcrypt = await import('bcryptjs');
@@ -222,14 +228,14 @@ describe('Integration Tests: Enrollment, Quiz Timer, Protected Files & Certifica
     expect(submit2.body.result.score).toBe(100);
   });
 
-  it('protects uploaded assignment files, issues certificate on completion, and verifies/revokes publicly', async () => {
+  it('issues a certificate after all course work passes and verifies it publicly', async () => {
     // Complete lesson 1
     const completeLesson = await request(app)
       .post(`/api/enrollments/${courseId}/lessons/${lesson1Id}/complete`)
       .set('Authorization', `Bearer ${studentToken}`);
     expect(completeLesson.status).toBe(200);
     expect(completeLesson.body.enrollment.progressPercent).toBe(100);
-    // Not eligible for certificate yet because assignment is not graded
+    // Not eligible until the required assignment is submitted
     expect(completeLesson.body.certificateIssued).toBe(false);
 
     // Submit valid PDF magic-bytes assignment file
@@ -239,6 +245,8 @@ describe('Integration Tests: Enrollment, Quiz Timer, Protected Files & Certifica
       .set('Authorization', `Bearer ${studentToken}`)
       .attach('file', pdfPayload, { filename: 'report.pdf', contentType: 'application/pdf' });
     expect(subRes.status).toBe(201);
+    // Submission alone does not satisfy the assignment completion rule.
+    expect(subRes.body.certificateIssued).toBe(false);
     const submissionId = subRes.body.submission._id;
 
     // Other student cannot download this file
@@ -247,7 +255,7 @@ describe('Integration Tests: Enrollment, Quiz Timer, Protected Files & Certifica
       .set('Authorization', `Bearer ${otherStudentToken}`);
     expect(forbiddenDownload.status).toBe(403);
 
-    // Instructor grades submission >= passingMark -> auto-issues certificate
+    // A passing grade completes the assignment requirement and issues the certificate.
     const gradeRes = await request(app)
       .patch(`/api/assignments/submissions/${submissionId}/grade`)
       .set('Authorization', `Bearer ${instructorToken}`)

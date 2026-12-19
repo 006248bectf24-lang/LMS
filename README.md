@@ -8,7 +8,7 @@ A full-stack **Learning Management System (LMS)** built with **React, TypeScript
 - **Learning & Progress**: Course catalog with search, category/level filters, sorting, and pagination; resume from last viewed lesson; optional server-enforced sequential lesson unlock.
 - **Timed Quiz Engine**: Single-choice, multiple-choice, and true/false questions; randomized question & option order per attempt; server-side start/expiry timer enforcement; automatic grading and answer review.
 - **Secure Assignment Uploads**: PDF/ZIP/image uploads up to 5 MB with extension, MIME, and magic-byte validation, UUID renaming, and owner/instructor/admin download protection.
-- **Verifiable PDF Certificates**: Auto-issued upon completing all lessons, passing all quizzes, and passing all assignments; random unguessable IDs (`CERT-...`); QR code pointing to `/verify/:certificateId`; public verification (`valid` / `revoked` / `invalid`); admin revocation.
+- **Verifiable PDF Certificates**: Auto-issued only after completing all lessons, passing all quizzes, and receiving a grade at or above the passing mark for every assignment. Certificates use random unguessable IDs (`CERT-...`), include a verification QR code, support public verification (`valid` / `revoked` / `invalid`), and can be revoked by an admin.
 - **Async Notifications & Dashboards**: Background MongoDB-backed email queue worker + in-app notification bell with unread counter + Instructor & Admin analytics dashboards.
 - **API Docs & Containerization**: Interactive Swagger UI at `/api/docs` + `Dockerfile`s & `docker-compose.yml`.
 
@@ -96,8 +96,8 @@ Interactive Swagger UI is served at **`http://localhost:5000/api/docs`**.
 | Quizzes | `POST /api/courses/:courseId/quizzes` | Owner/Admin | Create timed quiz |
 | Quizzes | `POST /api/quizzes/:quizId/attempts` | Enrolled | Start attempt with randomized questions/options |
 | Quizzes | `POST /api/quizzes/attempts/:attemptId/submit` | Attempt Owner | Enforce server timer & auto-grade |
-| Assignments | `POST /api/assignments/:assignmentId/submit` | Enrolled | Upload PDF/ZIP/image (<= 5 MB) |
-| Assignments | `PATCH /api/assignments/submissions/:id/grade` | Owner/Admin | Grade (0–100), write feedback, notify & check certificate |
+| Assignments | `POST /api/assignments/:assignmentId/submit` | Enrolled | Upload PDF/ZIP/image (<= 5 MB) & check certificate eligibility |
+| Assignments | `PATCH /api/assignments/submissions/:id/grade` | Owner/Admin | Grade (0–100), write feedback, notify |
 | Assignments | `GET /api/assignments/submissions/:id/download` | Owner/Inst/Admin | Protected submission file download |
 | Certificates | `GET /api/certificates/verify/:certificateId` | Public | Verify `valid`, `revoked`, or `invalid` |
 | Certificates | `GET /api/certificates/:certificateId/download` | Owner/Inst/Admin | Download PDF certificate with QR code |
@@ -121,9 +121,13 @@ Interactive Swagger UI is served at **`http://localhost:5000/api/docs`**.
    npm run install:all
    ```
 
-3. **Seed Demo Data** (1 Admin, 1 Instructor, 1 Student, 2 Sample Courses):
+3. **Seed Demo Data** (1 Admin, 1 Instructor, 1 Student, 12 Published Courses):
    ```bash
    npm run seed
+   ```
+   `npm run seed` clears existing LMS collections first. To safely add only missing demo courses to an existing database, run:
+   ```bash
+   npm --prefix server run seed:courses
    ```
    Seeded Credentials:
    - **Admin**: `admin@simpleralms.com` / `Admin@123`

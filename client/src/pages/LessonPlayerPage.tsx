@@ -187,8 +187,19 @@ export const LessonPlayerPage: React.FC = () => {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('notes', uploadNotes[assignmentId] || '');
-      await api.post(`/assignments/${assignmentId}/submit`, formData);
-      setBanner('Assignment submitted successfully! Your instructor will review it soon.');
+      const res = await api.post(`/assignments/${assignmentId}/submit`, formData);
+      if (res.data.certificate) {
+        setBanner(
+          `Assignment submitted. Certificate ${res.data.certificate.certificateId} is ready in My Courses.`
+        );
+      } else {
+        const remaining = res.data.eligibility?.reasons?.join(' ') || '';
+        setBanner(
+          remaining
+            ? `Assignment submitted. ${remaining}`
+            : 'Assignment submitted. Complete the remaining course activities to receive your certificate.'
+        );
+      }
       const assignRes = await api.get(`/assignments/course/${courseId}`);
       setAssignments(assignRes.data.assignments || []);
     } catch (err: unknown) {
@@ -505,7 +516,14 @@ export const LessonPlayerPage: React.FC = () => {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <h3 className="font-bold text-slate-900">{a.title}</h3>
-                        <p className="text-sm text-slate-600 mt-1">{a.description}</p>
+                        <div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4">
+                          <p className="text-xs font-bold uppercase tracking-wide text-indigo-700">
+                            What to do
+                          </p>
+                          <p className="text-sm leading-6 text-slate-700 mt-2 whitespace-pre-line">
+                            {a.description}
+                          </p>
+                        </div>
                         <p className="text-xs text-slate-500 mt-1">
                           Passing mark: {a.passingMark}/100 · Accepted: PDF, ZIP, PNG, JPG, WEBP (max 5 MB)
                         </p>

@@ -62,11 +62,21 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Admin Console</h1>
-        <p className="text-sm text-slate-600 mt-1">
+      <div className="relative overflow-hidden rounded-3xl bg-slate-950 px-7 py-7 text-white">
+        <div
+          className="absolute inset-0 opacity-15 bg-cover bg-center"
+          style={{
+            backgroundImage:
+              "url('https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1400&q=80')",
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/90 to-blue-950/30" />
+        <div className="relative">
+        <h1 className="text-3xl font-extrabold">Admin Console</h1>
+        <p className="text-sm text-blue-100/80 mt-2">
           Approve instructors, manage courses, revoke certificates, and monitor platform metrics.
         </p>
+        </div>
       </div>
 
       {stats && (

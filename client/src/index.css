@@ -3,8 +3,58 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-slate-50 text-slate-900;
+    @apply bg-slate-50 text-slate-900 antialiased;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.06) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(217, 119, 6, 0.06) 0px, transparent 45%);
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Manrope', system-ui, sans-serif;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    @apply transition-colors duration-200;
+  }
+
+  ::selection {
+    @apply bg-blue-600 text-white;
+  }
+}
+
+@layer components {
+  .app-card {
+    @apply bg-white border border-slate-200/90 rounded-2xl shadow-sm;
+  }
+
+  .app-input {
+    @apply w-full px-3.5 py-3 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10;
+  }
+
+  .app-primary {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 text-white text-sm font-bold shadow-lg shadow-blue-600/15 hover:bg-blue-700 disabled:opacity-60;
+  }
+
+  .app-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-bold shadow-sm hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700;
+  }
+
+  .page-shell {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
   }
 }
 
@@ -28,7 +78,7 @@
   @apply list-decimal;
 }
 .markdown-body code {
-  @apply bg-slate-100 text-indigo-700 px-1.5 py-0.5 rounded text-sm font-mono;
+  @apply bg-blue-50 text-blue-800 px-1.5 py-0.5 rounded text-sm font-mono;
 }
 .markdown-body pre {
   @apply bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto mb-4 text-sm;

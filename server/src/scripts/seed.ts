@@ -15,6 +15,8 @@ import { QuizAttempt } from '../models/QuizAttempt';
 import { Submission } from '../models/Submission';
 import { User } from '../models/User';
 import { generateCertificateId } from '../utils/crypto';
+import { seedMissingCourseResources } from './courseLearningResources';
+import { demoCourses } from './demoCourses';
 
 async function seed() {
   await connectDB();
@@ -85,7 +87,8 @@ async function seed() {
     status: 'published',
     sequentialUnlock: true,
     enrollmentCount: 1,
-    thumbnail: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=900&q=80',
+    thumbnail:
+      'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=900&q=80',
   });
 
   const c1Mod1 = await Module.create({
@@ -202,7 +205,8 @@ async function seed() {
     status: 'published',
     sequentialUnlock: false,
     enrollmentCount: 1,
-    thumbnail: 'https://images.unsplash.com/photo-1605745341112-85968b19335b?auto=format&fit=crop&w=900&q=80',
+    thumbnail:
+      'https://images.unsplash.com/photo-1605745341112-85968b19335b?auto=format&fit=crop&w=900&q=80',
   });
 
   const c2Mod1 = await Module.create({
@@ -280,6 +284,41 @@ async function seed() {
     passed: true,
   });
 
+  for (const [index, courseData] of demoCourses.entries()) {
+    const course = await Course.create({
+      title: courseData.title,
+      description: courseData.description,
+      category: courseData.category,
+      level: courseData.level,
+      instructor: instructor._id,
+      status: 'published',
+      sequentialUnlock: courseData.sequentialUnlock,
+      enrollmentCount: index + 18,
+      thumbnail: courseData.thumbnail,
+    });
+
+    const module = await Module.create({
+      course: course._id,
+      title: `Module 1: ${courseData.moduleTitle}`,
+      order: 0,
+    });
+
+    await Lesson.create({
+      course: course._id,
+      module: module._id,
+      title: courseData.lessonTitle,
+      order: 0,
+      type: 'text',
+      durationMinutes: 20,
+      content: `# ${courseData.lessonTitle}\n\nThis module introduces the essential concepts, practical decisions, and professional workflows used in ${courseData.title}.`,
+    });
+  }
+
+  const addedResources = await seedMissingCourseResources();
+  console.log(
+    `[Seed] Added ${addedResources.videos} videos, ${addedResources.quizzes} quizzes, and ${addedResources.assignments} assignments; updated ${addedResources.assignmentInstructionsUpdated} demo assignment briefs.`
+  );
+
   const demoCert = await Certificate.create({
     certificateId: generateCertificateId(),
     student: student._id,
@@ -304,7 +343,7 @@ async function seed() {
   console.log(`  Admin:      ${admin.email} / Admin@123`);
   console.log(`  Instructor: ${instructor.email} / Instructor@123`);
   console.log(`  Student:    ${student.email} / Student@123`);
-  console.log(`  Courses:    2 published courses`);
+  console.log(`  Courses:    12 published courses`);
   console.log(`  Demo Cert:  ${demoCert.certificateId}`);
 
   await disconnectDB();
