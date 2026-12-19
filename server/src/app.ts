@@ -19,6 +19,8 @@ import enrollmentRoutes from './routes/enrollmentRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import quizRoutes from './routes/quizRoutes';
 
+const SWAGGER_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.11.0';
+
 let mongoConnectPromise: Promise<typeof mongoose> | null = null;
 
 async function connectMongo() {
@@ -49,6 +51,15 @@ export function createApp() {
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          connectSrc: ["'self'", 'https:'],
+        },
+      },
     })
   );
   app.use(
@@ -96,7 +107,18 @@ export function createApp() {
     res.json({ success: true, status: 'ok', service: 'SimpleraLMS API' });
   });
 
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  app.use(
+    '/api/docs',
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerSpec, {
+      customCssUrl: `${SWAGGER_CDN}/swagger-ui.min.css`,
+      customJs: [
+        `${SWAGGER_CDN}/swagger-ui-bundle.min.js`,
+        `${SWAGGER_CDN}/swagger-ui-standalone-preset.min.js`,
+      ],
+      customSiteTitle: 'SimpleraLMS API Docs',
+    })
+  );
 
   // Connect MongoDB lazily on Vercel serverless requests
   app.use('/api', async (req, _res, next) => {
