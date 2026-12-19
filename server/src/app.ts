@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
 import morgan from 'morgan';
 import path from 'path';
 import swaggerUi from 'swagger-ui-express';
@@ -18,6 +19,23 @@ import enrollmentRoutes from './routes/enrollmentRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import quizRoutes from './routes/quizRoutes';
 
+let mongoConnectPromise: Promise<typeof mongoose> | null = null;
+
+async function connectMongo() {
+  if (mongoose.connection.readyState === 1) return;
+  const uri = process.env.MONGO_URI || process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error('MONGO_URI or MONGODB_URI environment variable is missing');
+  }
+  if (!mongoConnectPromise) {
+    mongoConnectPromise = mongoose.connect(uri, { bufferCommands: false }).catch((err) => {
+      mongoConnectPromise = null;
+      throw err;
+    });
+  }
+  await mongoConnectPromise;
+}
+
 export function createApp() {
   try {
     ensureUploadDirs();
@@ -26,6 +44,7 @@ export function createApp() {
   }
 
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(
     helmet({
@@ -78,6 +97,17 @@ export function createApp() {
   });
 
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+  // Connect MongoDB lazily on Vercel serverless requests
+  app.use('/api', async (req, _res, next) => {
+    if (req.path === '/health' || req.path.startsWith('/docs')) return next();
+    try {
+      await connectMongo();
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
 
   app.use('/api/auth', authLimiter, authRoutes);
   app.use('/api/courses', courseRoutes);
