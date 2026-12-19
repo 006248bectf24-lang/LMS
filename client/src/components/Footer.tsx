@@ -2,6 +2,11 @@ import React from 'react';
 import { Award, BookOpen, GraduationCap, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/, '');
+const swaggerDocsUrl = `${apiBase}/api/docs`;
+
 export const Footer: React.FC = () => {
   return (
     <footer className="bg-brand-950 text-slate-300 border-t border-slate-800 mt-16">
@@ -45,7 +50,7 @@ export const Footer: React.FC = () => {
           <ul className="space-y-2 text-slate-400">
             <li>
               <a
-                href="http://localhost:5000/api/docs"
+                href={swaggerDocsUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="hover:text-white"
