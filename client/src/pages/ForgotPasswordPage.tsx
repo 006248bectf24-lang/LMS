@@ -5,7 +5,6 @@ import { api } from '../services/api';
 export const ForgotPasswordPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
-  const [devToken, setDevToken] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -17,7 +16,6 @@ export const ForgotPasswordPage: React.FC = () => {
     try {
       const res = await api.post('/auth/forgot-password', { email });
       setMessage(res.data.message);
-      if (res.data.devResetToken) setDevToken(res.data.devResetToken);
     } catch (err: unknown) {
       setError(
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -42,16 +40,11 @@ export const ForgotPasswordPage: React.FC = () => {
           </div>
         )}
         {message && (
-          <div className="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800 space-y-2">
+          <div className="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-800">
             <p>{message}</p>
-            {devToken && (
-              <p className="text-xs">
-                Dev preview link:{' '}
-                <Link to={`/reset-password?token=${devToken}`} className="underline font-semibold">
-                  Reset Password Now
-                </Link>
-              </p>
-            )}
+            <p className="text-xs mt-1 text-emerald-700">
+              Please check your Gmail inbox (and Spam folder) and click the reset link.
+            </p>
           </div>
         )}
 
@@ -64,16 +57,24 @@ export const ForgotPasswordPage: React.FC = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+              placeholder="you@example.com"
             />
           </div>
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm"
+            className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm disabled:opacity-60"
           >
             {submitting ? 'Sending...' : 'Send Reset Link'}
           </button>
         </form>
+
+        <p className="mt-5 text-center text-sm text-slate-600">
+          Remembered your password?{' '}
+          <Link to="/login" className="text-indigo-600 font-semibold hover:underline">
+            Sign in
+          </Link>
+        </p>
       </div>
     </div>
   );
