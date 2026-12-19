@@ -19,7 +19,11 @@ import notificationRoutes from './routes/notificationRoutes';
 import quizRoutes from './routes/quizRoutes';
 
 export function createApp() {
-  ensureUploadDirs();
+  try {
+    ensureUploadDirs();
+  } catch (err) {
+    console.warn('Upload directory setup skipped:', err);
+  }
 
   const app = express();
 
@@ -30,7 +34,19 @@ export function createApp() {
   );
   app.use(
     cors({
-      origin: env.clientUrl === '*' ? true : [env.clientUrl, 'http://localhost:5173', 'http://localhost:3000'],
+      origin: (origin, callback) => {
+        if (
+          !origin ||
+          env.clientUrl === '*' ||
+          origin === env.clientUrl ||
+          origin === 'http://localhost:5173' ||
+          origin === 'http://localhost:3000' ||
+          /^https:\/\/lms-client.*\.vercel\.app$/.test(origin)
+        ) {
+          return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+      },
       credentials: true,
     })
   );
@@ -77,3 +93,6 @@ export function createApp() {
 
   return app;
 }
+
+const app = createApp();
+export default app;
