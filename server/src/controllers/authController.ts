@@ -9,10 +9,22 @@ import { createNotification } from '../services/notificationService';
 import { generateResetToken, hashToken } from '../utils/crypto';
 import { AppError, asyncHandler } from '../utils/errors';
 
+const strongPasswordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .max(128, 'Password must be 128 characters or fewer')
+  .regex(/[A-Z]/, 'Password must include at least one uppercase letter')
+  .regex(/[a-z]/, 'Password must include at least one lowercase letter')
+  .regex(/\d/, 'Password must include at least one number')
+  .regex(
+    /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/,
+    'Password must include at least one special character'
+  );
+
 const registerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
   email: z.string().trim().email('Valid email is required').toLowerCase(),
-  password: z.string().min(6, 'Password must be at least 6 characters').max(128),
+  password: strongPasswordSchema,
   role: z.enum(['student', 'instructor']).default('student'),
 });
 
@@ -27,7 +39,7 @@ const forgotPasswordSchema = z.object({
 
 const resetPasswordSchema = z.object({
   token: z.string().min(10, 'Invalid reset token'),
-  password: z.string().min(6, 'Password must be at least 6 characters').max(128),
+  password: strongPasswordSchema,
 });
 
 const updateProfileSchema = z.object({
@@ -50,7 +62,9 @@ function sanitizeUser(user: IUser) {
 export const register = asyncHandler(async (req: AuthRequest, res: Response) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
-    throw new AppError('Validation failed', 400, parsed.error.flatten().fieldErrors);
+    const fieldErrors = parsed.error.flatten().fieldErrors;
+    const firstMessage = Object.values(fieldErrors).flat()[0] || 'Validation failed';
+    throw new AppError(firstMessage, 400, fieldErrors);
   }
 
   const { name, email, password, role } = parsed.data;
@@ -185,7 +199,9 @@ export const forgotPassword = asyncHandler(async (req: AuthRequest, res: Respons
 export const resetPassword = asyncHandler(async (req: AuthRequest, res: Response) => {
   const parsed = resetPasswordSchema.safeParse(req.body);
   if (!parsed.success) {
-    throw new AppError('Validation failed', 400, parsed.error.flatten().fieldErrors);
+    const fieldErrors = parsed.error.flatten().fieldErrors;
+    const firstMessage = Object.values(fieldErrors).flat()[0] || 'Validation failed';
+    throw new AppError(firstMessage, 400, fieldErrors);
   }
 
   const hashedToken = hashToken(parsed.data.token);

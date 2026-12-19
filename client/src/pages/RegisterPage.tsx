@@ -1,7 +1,18 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, GraduationCap, Sparkles, Users } from 'lucide-react';
+import { ArrowUpRight, Check, GraduationCap, Sparkles, Users, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+
+const PASSWORD_RULES = [
+  { label: 'At least 8 characters', test: (p: string) => p.length >= 8 },
+  { label: 'One uppercase letter (A-Z)', test: (p: string) => /[A-Z]/.test(p) },
+  { label: 'One lowercase letter (a-z)', test: (p: string) => /[a-z]/.test(p) },
+  { label: 'One number (0-9)', test: (p: string) => /\d/.test(p) },
+  {
+    label: 'One special character (!@#$%^&*)',
+    test: (p: string) => /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(p),
+  },
+];
 
 export const RegisterPage: React.FC = () => {
   const { register } = useAuth();
@@ -13,9 +24,17 @@ export const RegisterPage: React.FC = () => {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const isPasswordValid = PASSWORD_RULES.every((rule) => rule.test(password));
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!isPasswordValid) {
+      setError('Password is too simple. Please meet all the password requirements shown below.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const user = await register(name, email, password, role);
@@ -76,12 +95,34 @@ export const RegisterPage: React.FC = () => {
               <input
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
-                placeholder="Minimum 6 characters"
+                placeholder="8+ chars, uppercase, number & symbol"
               />
+              {password.length > 0 && (
+                <ul className="mt-2.5 space-y-1 rounded-xl bg-slate-50 border border-slate-200 p-3">
+                  {PASSWORD_RULES.map((rule) => {
+                    const passed = rule.test(password);
+                    return (
+                      <li
+                        key={rule.label}
+                        className={`flex items-center gap-2 text-xs font-medium ${
+                          passed ? 'text-emerald-700' : 'text-rose-600'
+                        }`}
+                      >
+                        {passed ? (
+                          <Check className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <X className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>{rule.label}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
 
             <div>
@@ -113,7 +154,7 @@ export const RegisterPage: React.FC = () => {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || (password.length > 0 && !isPasswordValid)}
               className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm disabled:opacity-60"
             >
               {submitting ? 'Creating account...' : 'Create Account'}
